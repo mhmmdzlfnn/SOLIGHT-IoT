@@ -1,0 +1,41 @@
+﻿@import "tailwindcss";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-dasar: #080e1a;
+  --color-kartu: #0f172a;
+  --color-kartu-2: #152036;
+  --color-lampu: #fbbf24;
+  --color-aksen: #38bdf8;
+  --color-ok: #34d399;
+  --color-bahaya: #f87171;
+}
+
+body {
+  @apply bg-dasar text-slate-100 antialiased;
+}
+
+/* mobil masuk dari kiri, lewat sensor IR, lalu keluar di kanan maket */
+@keyframes mobil-lewat {
+  from {
+    transform: translateX(-80px);
+  }
+  to {
+    transform: translateX(620px);
+  }
+}
+
+.mobil-lewat {
+  animation: mobil-lewat 4s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobil-lewat {
+    animation-duration: 0.01s;
+  }
+}

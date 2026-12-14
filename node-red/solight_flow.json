@@ -1,0 +1,1072 @@
+[
+    {
+        "id": "5a01f0c1d2e3a001",
+        "type": "tab",
+        "label": "SOLIGHT",
+        "disabled": false,
+        "info": "Dashboard lampu jalan SOLIGHT Kelompok 7 (Prioritas 1: F1-F4).\nData dari ESP32 masuk lewat solight/data; energi tahan restart di solight/energi (retained); log 18 kolom ke log_solight_v2.csv; mode uji energi lewat solight/uji/perintah & solight/uji (retained) + hasil_uji.csv."
+    },
+    {
+        "id": "5a01f0c1d2e3a002",
+        "type": "comment",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Broker MQTT di laptop ini: port 1883 untuk ESP32, port 9001 (WebSocket) untuk web",
+        "info": "",
+        "x": 290,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a003",
+        "type": "aedes broker",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Broker MQTT",
+        "mqtt_port": 1883,
+        "mqtt_ws_bind": "port",
+        "mqtt_ws_port": 9001,
+        "mqtt_ws_path": "",
+        "cert": "",
+        "key": "",
+        "certname": "",
+        "keyname": "",
+        "persistence_bind": "memory",
+        "dburl": "",
+        "usetls": false,
+        "x": 130,
+        "y": 90,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a004",
+        "type": "mqtt-broker",
+        "name": "localhost",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "5a01f0c1d2e3a005",
+        "type": "mqtt in",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Data ESP32",
+        "topic": "solight/data",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "5a01f0c1d2e3a004",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 120,
+        "y": 200,
+        "wires": [
+            [
+                "5a01f0c1d2e3a006",
+                "5a01f0c1d2e3a007",
+                "5a01f0c1d2e3a008",
+                "5a01f0c1d2e3a101",
+                "5a01f0c1d2e3a201",
+                "5a01f0c1d2e3a301"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a006",
+        "type": "debug",
+        "z": "5a01f0c1d2e3a001",
+        "name": "data mentah",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 330,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a007",
+        "type": "function",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Pecah data",
+        "func": "var d = msg.payload;\n\nvar ldr = { payload: d.ldr };\nvar lampu = { payload: d.lampu };\nvar cahaya = { payload: d.gelap ? \"Gelap\" : \"Terang\" };\nvar mobil = { payload: d.ir ? \"Ada mobil\" : \"Kosong\" };\nvar daya = { payload: d.w, topic: \"Daya\" };\nvar listrik = { payload: d.v.toFixed(2) + \" V | \" + d.ma.toFixed(1) + \" mA\" };\nvar energi = { payload: d.wh.toFixed(4) + \" Wh\" };\n\n// sumber \"simulasi\" artinya INA219 belum terpasang, angka listriknya perkiraan\nvar mode = { payload: d.mode + \" (\" + d.sumber + \")\" };\n\nreturn [ldr, lampu, cahaya, mobil, daya, listrik, energi, mode];",
+        "outputs": 8,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 260,
+        "wires": [
+            [
+                "5a01f0c1d2e3a020"
+            ],
+            [
+                "5a01f0c1d2e3a021"
+            ],
+            [
+                "5a01f0c1d2e3a022"
+            ],
+            [
+                "5a01f0c1d2e3a023"
+            ],
+            [
+                "5a01f0c1d2e3a024"
+            ],
+            [
+                "5a01f0c1d2e3a025"
+            ],
+            [],
+            [
+                "5a01f0c1d2e3a027"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a008",
+        "type": "trigger",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Offline kalau 5 dtk tanpa data",
+        "op1": "Online",
+        "op2": "Offline",
+        "op1type": "str",
+        "op2type": "str",
+        "duration": "5",
+        "extend": true,
+        "overrideDelay": false,
+        "units": "s",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 380,
+        "y": 440,
+        "wires": [
+            [
+                "5a01f0c1d2e3a028"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a010",
+        "type": "inject",
+        "z": "5a01f0c1d2e3a001",
+        "name": "status awal",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "Offline",
+        "payloadType": "str",
+        "x": 380,
+        "y": 480,
+        "wires": [
+            [
+                "5a01f0c1d2e3a028"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a009",
+        "type": "function",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Format CSV",
+        "func": "var LOG_PATH = \"C:\\\\Users\\\\muham\\\\Documents\\\\PROJECT\\\\SOLIGHT-IoT\\\\log_solight_v2.csv\";\nvar HEADER = \"waktu,ldr,gelap,ir,lampu,mode,v,ma,w,wh_esp,wh_nr,sumber,bat_ok,bat_v,bat_pct,cas,cas_ma,cas_mah\";\n\nfunction pad(n) { return String(n).padStart(2, \"0\"); }\nfunction formatWaktu(d) {\n    return d.getFullYear() + \"-\" + pad(d.getMonth() + 1) + \"-\" + pad(d.getDate()) +\n        \" \" + pad(d.getHours()) + \":\" + pad(d.getMinutes()) + \":\" + pad(d.getSeconds());\n}\nfunction num(val, dec) {\n    var n = Number(val);\n    if (isNaN(n)) return \"\";\n    return typeof dec === \"number\" ? n.toFixed(dec) : String(n);\n}\n\nvar d = msg.payload;\nif (!d || typeof d !== \"object\") return null;\n\nvar waktu = formatWaktu(new Date());\nvar whNr = typeof d.wh_nr === \"number\" ? d.wh_nr : (flow.get(\"energi_wh\") || 0);\n\nvar baris = [\n    waktu,\n    d.ldr,\n    d.gelap,\n    d.ir,\n    d.lampu,\n    d.mode,\n    num(d.v, 2),\n    num(d.ma, 1),\n    num(d.w, 3),\n    num(d.wh, 4),\n    num(whNr, 4),\n    d.sumber,\n    d.bat_ok,\n    num(d.bat_v, 2),\n    d.bat_pct,\n    d.cas,\n    num(d.cas_ma, 1),\n    num(d.cas_mah, 1)\n].join(\",\");\n\nvar perluHeader = false;\ntry {\n    if (!fs.existsSync(LOG_PATH) || fs.statSync(LOG_PATH).size === 0) {\n        var lastHeaderTs = context.get(\"header_ts\") || 0;\n        if (Date.now() - lastHeaderTs > 2000) {\n            perluHeader = true;\n            context.set(\"header_ts\", Date.now());\n        }\n    }\n} catch (e) {\n    perluHeader = false;\n}\n\nmsg.payload = perluHeader ? (HEADER + \"\\n\" + baris) : baris;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            }
+        ],
+        "x": 580,
+        "y": 580,
+        "wires": [
+            [
+                "5a01f0c1d2e3a011"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a011",
+        "type": "file",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Simpan log v2",
+        "filename": "C:\\Users\\muham\\Documents\\PROJECT\\SOLIGHT-IoT\\log_solight_v2.csv",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 780,
+        "y": 580,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a020",
+        "type": "ui_gauge",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a041",
+        "order": 1,
+        "width": 3,
+        "height": 3,
+        "gtype": "gage",
+        "title": "LDR",
+        "label": "0-4095",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "4095",
+        "colors": [
+            "#f5c542",
+            "#8a8f98",
+            "#2b3a67"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 590,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a021",
+        "type": "ui_gauge",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a042",
+        "order": 1,
+        "width": 3,
+        "height": 3,
+        "gtype": "donut",
+        "title": "Kecerahan",
+        "label": "%",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "100",
+        "colors": [
+            "#8a8f98",
+            "#f5c542",
+            "#f5c542"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 600,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a022",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a041",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "name": "",
+        "label": "Cahaya",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 590,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a023",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a041",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "name": "",
+        "label": "Sensor IR",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 600,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a024",
+        "type": "ui_chart",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a043",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "label": "Daya (W), 5 menit terakhir",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Belum ada data",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "",
+        "removeOlder": "5",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#f5a623",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 590,
+        "y": 340,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a025",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a043",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Tegangan / Arus",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 620,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a026",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a043",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Energi total",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 600,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a027",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a042",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "name": "",
+        "label": "Mode",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 590,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a028",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a041",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "name": "",
+        "label": "ESP32",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 610,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a030",
+        "type": "ui_button",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a042",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "If/Else",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "adaptif",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 130,
+        "y": 670,
+        "wires": [
+            [
+                "5a01f0c1d2e3a033"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a031",
+        "type": "ui_button",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a042",
+        "order": 5,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Paksa 100%",
+        "tooltip": "Untuk uji pembanding energi",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "paksa100",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 130,
+        "y": 710,
+        "wires": [
+            [
+                "5a01f0c1d2e3a033"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a034",
+        "type": "ui_button",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a042",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Fuzzy",
+        "tooltip": "Kecerahan dihitung fuzzy dari LDR dan waktu sejak mobil terakhir",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "fuzzy",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 120,
+        "y": 790,
+        "wires": [
+            [
+                "5a01f0c1d2e3a033"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a032",
+        "type": "ui_button",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a043",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Reset energi (Wh)",
+        "tooltip": "Tekan sebelum mulai pengujian baru",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "reset",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 750,
+        "wires": [
+            [
+                "5a01f0c1d2e3a033"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a033",
+        "type": "mqtt out",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Perintah ke ESP32",
+        "topic": "solight/perintah",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "5a01f0c1d2e3a004",
+        "x": 380,
+        "y": 730,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a040",
+        "type": "ui_tab",
+        "name": "SOLIGHT",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "5a01f0c1d2e3a041",
+        "type": "ui_group",
+        "name": "Sensor",
+        "tab": "5a01f0c1d2e3a040",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "5a01f0c1d2e3a042",
+        "type": "ui_group",
+        "name": "Lampu",
+        "tab": "5a01f0c1d2e3a040",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "5a01f0c1d2e3a043",
+        "type": "ui_group",
+        "name": "Energi",
+        "tab": "5a01f0c1d2e3a040",
+        "order": 3,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "5a01f0c1d2e3a100",
+        "type": "comment",
+        "z": "5a01f0c1d2e3a001",
+        "name": "F1 & F2: Hitung energi tahan restart (solight/energi) + Log CSV 18 kolom (log_solight_v2.csv)",
+        "info": "",
+        "x": 340,
+        "y": 520,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a101",
+        "type": "function",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Hitung energi",
+        "func": "function pad(n) { return String(n).padStart(2, \"0\"); }\nfunction formatWaktu(d) {\n    return d.getFullYear() + \"-\" + pad(d.getMonth() + 1) + \"-\" + pad(d.getDate()) +\n        \" \" + pad(d.getHours()) + \":\" + pad(d.getMinutes()) + \":\" + pad(d.getSeconds());\n}\n\nvar now = Date.now();\nvar wh = flow.get(\"energi_wh\");\nif (typeof wh !== \"number\" || isNaN(wh)) wh = 0;\n\nvar sejak = flow.get(\"energi_sejak\");\nif (!sejak) {\n    sejak = formatWaktu(new Date(now));\n    flow.set(\"energi_sejak\", sejak);\n}\n\n// Reset Wh di Node-RED setiap ada perintah \"reset\" (baik dari web maupun dashboard Node-RED)\nif (msg.topic === \"solight/perintah\") {\n    var cmd = String(msg.payload || \"\").trim();\n    if (cmd !== \"reset\") return null;\n    wh = 0;\n    sejak = formatWaktu(new Date(now));\n    flow.set(\"energi_wh\", 0);\n    flow.set(\"energi_sejak\", sejak);\n    flow.set(\"energi_ts\", null);\n    return [\n        { payload: { wh: 0, sejak: sejak } },\n        { payload: \"0.0000 Wh\" },\n        null\n    ];\n}\n\n// Pulihkan retained topic solight/energi dan widget setelah Node-RED restart\nif (msg.topic === \"solight/energi/init\") {\n    return [\n        { payload: { wh: Number(wh.toFixed(6)), sejak: sejak } },\n        { payload: wh.toFixed(4) + \" Wh\" },\n        null\n    ];\n}\n\nvar d = msg.payload;\nif (!d || typeof d !== \"object\") return null;\n\nvar lastTs = flow.get(\"energi_ts\");\nif (typeof lastTs === \"number\" && lastTs > 0) {\n    var dt = (now - lastTs) / 1000;\n    // kalau 0 < dt <= 5 detik, tambah energi; kalau dt > 5 detik dianggap ESP32 offline\n    if (dt > 0 && dt <= 5 && typeof d.w === \"number\" && !isNaN(d.w)) {\n        wh += (d.w * dt) / 3600;\n    }\n}\n\nflow.set(\"energi_wh\", wh);\nflow.set(\"energi_ts\", now);\n\nvar whBulat = Number(wh.toFixed(6));\nvar outMqtt = { payload: { wh: whBulat, sejak: sejak } };\nvar outUi = { payload: wh.toFixed(4) + \" Wh\" };\nvar outCsv = { payload: Object.assign({}, d, { wh_nr: whBulat }) };\n\nreturn [outMqtt, outUi, outCsv];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 350,
+        "y": 580,
+        "wires": [
+            [
+                "5a01f0c1d2e3a104"
+            ],
+            [
+                "5a01f0c1d2e3a026"
+            ],
+            [
+                "5a01f0c1d2e3a009"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a102",
+        "type": "mqtt in",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Perintah (pantau reset)",
+        "topic": "solight/perintah",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "5a01f0c1d2e3a004",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 580,
+        "wires": [
+            [
+                "5a01f0c1d2e3a101"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a103",
+        "type": "inject",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Pulihkan energi saat start",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1.5",
+        "topic": "solight/energi/init",
+        "payload": "init",
+        "payloadType": "str",
+        "x": 140,
+        "y": 620,
+        "wires": [
+            [
+                "5a01f0c1d2e3a101"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a104",
+        "type": "mqtt out",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Kirim energi (retained)",
+        "topic": "solight/energi",
+        "qos": "0",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "5a01f0c1d2e3a004",
+        "x": 610,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a200",
+        "type": "comment",
+        "z": "5a01f0c1d2e3a001",
+        "name": "F3: Baterai 18650 & status pengisian panel surya (INA219 0x40)",
+        "info": "",
+        "x": 260,
+        "y": 830,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a201",
+        "type": "function",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Pecah baterai",
+        "func": "var d = msg.payload;\nif (!d || typeof d !== \"object\") return null;\n\nvar batOk = Boolean(d.bat_ok);\nvar persen = batOk ? Number(d.bat_pct || 0) : 0;\nvar tegangan = batOk ? (Number(d.bat_v || 0).toFixed(2) + \" V\") : \"-\";\n\nvar statusCas = \"INA219 tidak terbaca\";\nif (batOk) {\n    if (d.cas === \"mengisi\") {\n        statusCas = \"Mengisi \" + Math.round(Number(d.cas_ma || 0)) + \" mA\";\n    } else if (d.cas === \"penuh\") {\n        statusCas = \"Penuh\";\n    } else {\n        statusCas = \"Tidak mengisi\";\n    }\n}\n\nvar masukPanel = batOk\n    ? (Number(d.cas_mah || 0).toFixed(1) + \" mAh | \" + Number(d.cas_wh || 0).toFixed(4) + \" Wh\")\n    : \"-\";\n\nreturn [\n    { payload: persen },\n    { payload: tegangan },\n    { payload: statusCas },\n    { payload: masukPanel }\n];",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 900,
+        "wires": [
+            [
+                "5a01f0c1d2e3a210"
+            ],
+            [
+                "5a01f0c1d2e3a211"
+            ],
+            [
+                "5a01f0c1d2e3a212"
+            ],
+            [
+                "5a01f0c1d2e3a213"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a210",
+        "type": "ui_gauge",
+        "z": "5a01f0c1d2e3a001",
+        "name": "",
+        "group": "5a01f0c1d2e3a044",
+        "order": 1,
+        "width": 3,
+        "height": 3,
+        "gtype": "donut",
+        "title": "Baterai",
+        "label": "%",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "100",
+        "colors": [
+            "#e53935",
+            "#94a3b8",
+            "#38bdf8"
+        ],
+        "seg1": "20",
+        "seg2": "80",
+        "diff": false,
+        "className": "",
+        "x": 590,
+        "y": 860,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a211",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a044",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "name": "",
+        "label": "Tegangan",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 590,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a212",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a044",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "name": "",
+        "label": "Status cas",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 600,
+        "y": 940,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a213",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a044",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Masuk dari panel",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 620,
+        "y": 980,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a044",
+        "type": "ui_group",
+        "name": "Baterai",
+        "tab": "5a01f0c1d2e3a040",
+        "order": 4,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "5a01f0c1d2e3a300",
+        "type": "comment",
+        "z": "5a01f0c1d2e3a001",
+        "name": "F4: Mode uji energi di Node-RED (solight/uji/perintah -> solight/uji retained + hasil_uji.csv)",
+        "info": "",
+        "x": 330,
+        "y": 1060,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a302",
+        "type": "mqtt in",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Perintah uji",
+        "topic": "solight/uji/perintah",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "5a01f0c1d2e3a004",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 1120,
+        "wires": [
+            [
+                "5a01f0c1d2e3a301"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a303",
+        "type": "inject",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Detak uji (1 dtk)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1.5",
+        "topic": "solight/uji/tick",
+        "payload": "tick",
+        "payloadType": "str",
+        "x": 130,
+        "y": 1160,
+        "wires": [
+            [
+                "5a01f0c1d2e3a301"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a301",
+        "type": "function",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Uji energi",
+        "func": "var HASIL_PATH = \"C:\\\\Users\\\\muham\\\\Documents\\\\PROJECT\\\\SOLIGHT-IoT\\\\hasil_uji.csv\";\nvar HASIL_HEADER = \"waktu,mode,durasi_menit,wh,mobil,rata_lampu,sumber,valid\";\n\nfunction pad(n) { return String(n).padStart(2, \"0\"); }\nfunction formatWaktu(d) {\n    return d.getFullYear() + \"-\" + pad(d.getMonth() + 1) + \"-\" + pad(d.getDate()) +\n        \" \" + pad(d.getHours()) + \":\" + pad(d.getMinutes()) + \":\" + pad(d.getSeconds());\n}\nfunction formatSisa(detik) {\n    var s = Math.max(0, Math.round(detik));\n    var m = Math.floor(s / 60);\n    var r = s % 60;\n    return pad(m) + \":\" + pad(r);\n}\nfunction labelMode(m) {\n    if (m === \"adaptif\") return \"If/Else\";\n    if (m === \"fuzzy\") return \"Fuzzy\";\n    if (m === \"paksa100\") return \"Paksa 100%\";\n    return m || \"-\";\n}\nfunction hitungHemat(row, daftar) {\n    if (!row || !row.valid || row.mode === \"paksa100\") return null;\n    for (var i = daftar.length - 1; i >= 0; i--) {\n        var b = daftar[i];\n        if (b.valid && b.mode === \"paksa100\" && b.durasi_menit === row.durasi_menit && b.sumber === row.sumber && b.wh > 0) {\n            return ((b.wh - row.wh) / b.wh) * 100;\n        }\n    }\n    return null;\n}\nfunction buatStatusUi(uji) {\n    if (!uji || uji.status !== \"jalan\") return \"Siap\";\n    var tagInvalid = uji.valid ? \"\" : \" [TIDAK VALID]\";\n    return \"Berjalan: \" + labelMode(uji.mode) + \" | sisa \" + formatSisa(uji.sisa_detik) +\n        \" | \" + Number(uji.wh || 0).toFixed(4) + \" Wh | \" + (uji.mobil || 0) + \" mobil\" + tagInvalid;\n}\nfunction buatHasilUi(hasil) {\n    if (!hasil || hasil.length === 0) return \"Belum ada hasil\";\n    var last = hasil[hasil.length - 1];\n    var teks = labelMode(last.mode) + \" (\" + last.durasi_menit + \" mnt): \" + Number(last.wh).toFixed(4) + \" Wh\";\n    if (!last.valid) return teks + \" [Tidak valid]\";\n    var hemat = hitungHemat(last, hasil);\n    if (hemat !== null) return teks + \" (hemat \" + hemat.toFixed(1) + \"%)\";\n    if (last.mode === \"paksa100\") return teks + \" (pembanding)\";\n    return teks;\n}\nfunction buatPayloadMqtt(uji, hasil) {\n    if (!uji || uji.status !== \"jalan\") {\n        return {\n            status: \"siap\",\n            mode: null,\n            durasi_menit: 0,\n            sisa_detik: 0,\n            wh: 0,\n            mobil: 0,\n            valid: true,\n            hasil: hasil\n        };\n    }\n    return {\n        status: \"jalan\",\n        mode: uji.mode,\n        durasi_menit: uji.durasi_menit,\n        sisa_detik: Math.max(0, Math.ceil((uji.selesai_ms - Date.now()) / 1000)),\n        wh: Number((uji.wh || 0).toFixed(6)),\n        mobil: uji.mobil || 0,\n        valid: Boolean(uji.valid),\n        hasil: hasil\n    };\n}\nfunction formatBarisHasil(rec) {\n    var baris = [\n        rec.waktu,\n        rec.mode,\n        rec.durasi_menit,\n        Number(rec.wh).toFixed(6),\n        rec.mobil,\n        rec.rata_lampu,\n        rec.sumber,\n        rec.valid\n    ].join(\",\");\n    var perluHeader = false;\n    try {\n        if (!fs.existsSync(HASIL_PATH) || fs.statSync(HASIL_PATH).size === 0) {\n            perluHeader = true;\n        }\n    } catch (e) {\n        perluHeader = false;\n    }\n    return perluHeader ? (HASIL_HEADER + \"\\n\" + baris) : baris;\n}\n\nvar now = Date.now();\nvar uji = flow.get(\"uji_aktif\");\nif (!uji || typeof uji !== \"object\") uji = { status: \"siap\" };\nvar hasil = flow.get(\"uji_hasil\");\nif (!Array.isArray(hasil)) hasil = [];\n\n// 1. Perintah dari web / dashboard Node-RED: solight/uji/perintah\nif (msg.topic === \"solight/uji/perintah\") {\n    var cmd = msg.payload;\n    if (typeof cmd === \"string\") {\n        try { cmd = JSON.parse(cmd); } catch (e) { return null; }\n    }\n    if (!cmd || typeof cmd !== \"object\") return null;\n\n    if (cmd.aksi === \"mulai\") {\n        var mode = cmd.mode;\n        var durasi = Number(cmd.durasi_menit);\n        if ([\"adaptif\", \"fuzzy\", \"paksa100\"].indexOf(mode) === -1) return null;\n        if (isNaN(durasi) || durasi <= 0) return null;\n\n        var durasiMs = Math.round(durasi * 60 * 1000);\n        uji = {\n            status: \"jalan\",\n            mode: mode,\n            durasi_menit: durasi,\n            mulai_ms: now,\n            mulai_str: formatWaktu(new Date(now)),\n            selesai_ms: now + durasiMs,\n            sisa_detik: Math.ceil(durasiMs / 1000),\n            wh: 0,\n            mobil: 0,\n            sum_lampu: 0,\n            sampel: 0,\n            last_ir: false,\n            last_data_ms: now,\n            sumber: null,\n            valid: true\n        };\n        flow.set(\"uji_aktif\", uji);\n        return [\n            { payload: buatPayloadMqtt(uji, hasil) },\n            { payload: mode },\n            null,\n            { payload: buatStatusUi(uji) },\n            { payload: buatHasilUi(hasil) }\n        ];\n    }\n\n    if (cmd.aksi === \"batal\") {\n        uji = { status: \"siap\" };\n        flow.set(\"uji_aktif\", uji);\n        return [\n            { payload: buatPayloadMqtt(uji, hasil) },\n            null,\n            null,\n            { payload: buatStatusUi(uji) },\n            { payload: buatHasilUi(hasil) }\n        ];\n    }\n\n    if (cmd.aksi === \"hapus\") {\n        hasil = [];\n        flow.set(\"uji_hasil\", hasil);\n        return [\n            { payload: buatPayloadMqtt(uji, hasil) },\n            null,\n            null,\n            { payload: buatStatusUi(uji) },\n            { payload: buatHasilUi(hasil) }\n        ];\n    }\n\n    return null;\n}\n\n// 2. Detak 1 detik (pulihkan retained saat start + cek selesai / offline > 5 detik)\nif (msg.topic === \"solight/uji/tick\") {\n    var sudahInit = context.get(\"sudah_init\");\n    if (!sudahInit) {\n        context.set(\"sudah_init\", true);\n        if (uji.status !== \"jalan\") {\n            return [\n                { payload: buatPayloadMqtt(uji, hasil) },\n                null,\n                null,\n                { payload: buatStatusUi(uji) },\n                { payload: buatHasilUi(hasil) }\n            ];\n        }\n    }\n\n    if (uji.status !== \"jalan\") return null;\n\n    if (now - uji.last_data_ms > 5000) {\n        uji.valid = false;\n    }\n\n    uji.sisa_detik = Math.max(0, Math.ceil((uji.selesai_ms - now) / 1000));\n\n    if (now >= uji.selesai_ms) {\n        if (uji.sampel === 0) uji.valid = false;\n        var rataLampu = uji.sampel > 0 ? Math.round(uji.sum_lampu / uji.sampel) : 0;\n        var rec = {\n            waktu: uji.mulai_str,\n            mode: uji.mode,\n            durasi_menit: uji.durasi_menit,\n            wh: Number((uji.wh || 0).toFixed(6)),\n            mobil: uji.mobil || 0,\n            rata_lampu: rataLampu,\n            sumber: uji.sumber || \"simulasi\",\n            valid: Boolean(uji.valid)\n        };\n        hasil.push(rec);\n        flow.set(\"uji_hasil\", hasil);\n        uji = { status: \"siap\" };\n        flow.set(\"uji_aktif\", uji);\n\n        return [\n            { payload: buatPayloadMqtt(uji, hasil) },\n            null,\n            { payload: formatBarisHasil(rec) },\n            { payload: buatStatusUi(uji) },\n            { payload: buatHasilUi(hasil) }\n        ];\n    }\n\n    flow.set(\"uji_aktif\", uji);\n    return [\n        { payload: buatPayloadMqtt(uji, hasil) },\n        null,\n        null,\n        { payload: buatStatusUi(uji) },\n        { payload: buatHasilUi(hasil) }\n    ];\n}\n\n// 3. Data ESP32 masuk: solight/data\nif (uji.status !== \"jalan\") return null;\nvar d = msg.payload;\nif (!d || typeof d !== \"object\") return null;\n\nvar dt = (now - uji.last_data_ms) / 1000;\nif (uji.sampel > 0 && dt > 5) {\n    uji.valid = false;\n}\nif (uji.sampel > 0 && dt > 0 && dt <= 5 && typeof d.w === \"number\" && !isNaN(d.w)) {\n    uji.wh += (d.w * dt) / 3600;\n}\n\nif (uji.sumber === null) {\n    uji.sumber = d.sumber || \"simulasi\";\n} else if (d.sumber && d.sumber !== uji.sumber) {\n    uji.valid = false;\n}\n\nvar irSekarang = Boolean(d.ir);\nif (irSekarang && !uji.last_ir) {\n    uji.mobil += 1;\n}\nuji.last_ir = irSekarang;\n\nuji.sum_lampu += Number(d.lampu || 0);\nuji.sampel += 1;\nuji.last_data_ms = now;\nuji.sisa_detik = Math.max(0, Math.ceil((uji.selesai_ms - now) / 1000));\n\nflow.set(\"uji_aktif\", uji);\n\nreturn [\n    { payload: buatPayloadMqtt(uji, hasil) },\n    null,\n    null,\n    { payload: buatStatusUi(uji) },\n    { payload: buatHasilUi(hasil) }\n];",
+        "outputs": 5,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            }
+        ],
+        "x": 350,
+        "y": 1140,
+        "wires": [
+            [
+                "5a01f0c1d2e3a304"
+            ],
+            [
+                "5a01f0c1d2e3a033"
+            ],
+            [
+                "5a01f0c1d2e3a305"
+            ],
+            [
+                "5a01f0c1d2e3a310"
+            ],
+            [
+                "5a01f0c1d2e3a311"
+            ]
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a304",
+        "type": "mqtt out",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Status uji (retained)",
+        "topic": "solight/uji",
+        "qos": "0",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "5a01f0c1d2e3a004",
+        "x": 620,
+        "y": 1080,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a305",
+        "type": "file",
+        "z": "5a01f0c1d2e3a001",
+        "name": "Simpan hasil uji",
+        "filename": "C:\\Users\\muham\\Documents\\PROJECT\\SOLIGHT-IoT\\hasil_uji.csv",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 610,
+        "y": 1140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5a01f0c1d2e3a310",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a045",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Status uji",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 600,
+        "y": 1180,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a311",
+        "type": "ui_text",
+        "z": "5a01f0c1d2e3a001",
+        "group": "5a01f0c1d2e3a045",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Hasil terakhir",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 610,
+        "y": 1220,
+        "wires": []
+    },
+    {
+        "id": "5a01f0c1d2e3a045",
+        "type": "ui_group",
+        "name": "Uji",
+        "tab": "5a01f0c1d2e3a040",
+        "order": 5,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    }
+]
